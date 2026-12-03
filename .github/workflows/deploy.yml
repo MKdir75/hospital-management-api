@@ -3,6 +3,12 @@ name: Hospital Management API - CD
 
 on:
   workflow_dispatch:
+    inputs:
+      deploy:
+        description: "Deploy to EC2 after publishing image"
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -42,6 +48,7 @@ jobs:
           tags: ghcr.io/mkdir75/hospital-management-api:latest
 
   deploy:
+    if: ${{ inputs.deploy }}
     name: Deploy to AWS EC2
     needs: build-and-push
     runs-on: [self-hosted, linux, x64, hospital-api]
@@ -66,13 +73,14 @@ jobs:
           echo "Pulling latest code..."
           git pull --ff-only origin main
 
-          echo "Logging in to GHCR..."
+          echo "Logging in to GitHub Container Registry..."
           echo "$GH_TOKEN" | docker login ghcr.io \
             -u "$GITHUB_ACTOR" --password-stdin
 
           echo "Pulling Hospital API image..."
           docker compose -f docker-compose.prod.yml pull web
 
+          echo "Logging out from GitHub Container Registry..."
           docker logout ghcr.io
 
           echo "Starting Hospital Management API services..."
@@ -82,7 +90,7 @@ jobs:
           docker compose -f docker-compose.prod.yml exec -T web \
             python manage.py migrate --noinput
 
-          echo "Checking final container status..."
+          echo "Checking container status..."
           docker compose -f docker-compose.prod.yml ps
 
-          echo "Deployment completed successfully."
+          echo "Hospital Management API deployment completed."
