@@ -1,4 +1,4 @@
-services:
+﻿services:
 
   # ==========================================
   # PostgreSQL Database
@@ -34,9 +34,7 @@ services:
   # Django Application
   # ==========================================
   web:
-    build:
-      context: .
-      dockerfile: Dockerfile
+    image: ghcr.io/mkdir75/hospital-management-api:latest
 
     restart: unless-stopped
 

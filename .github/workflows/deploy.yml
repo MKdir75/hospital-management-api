@@ -1,3 +1,4 @@
+
 name: Hospital Management API - CD
 
 on:
@@ -11,14 +12,50 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  build-and-push:
+    name: Build and Push Docker Image
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ghcr.io/mkdir75/hospital-management-api:latest
+
   deploy:
     name: Deploy to AWS EC2
+    needs: build-and-push
     runs-on: [self-hosted, linux, x64, hospital-api]
 
     timeout-minutes: 30
 
+    permissions:
+      contents: read
+      packages: read
+
     steps:
       - name: Deploy application
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -e
 
@@ -29,17 +66,21 @@ jobs:
           echo "Pulling latest code..."
           git pull --ff-only origin main
 
-          echo "Building Django application image..."
-          docker compose -f docker-compose.prod.yml build web
+          echo "Logging in to GHCR..."
+          echo "$GH_TOKEN" | docker login ghcr.io \
+            -u "$GITHUB_ACTOR" --password-stdin
+
+          echo "Pulling Hospital API image..."
+          docker compose -f docker-compose.prod.yml pull web
+
+          docker logout ghcr.io
 
           echo "Starting Hospital Management API services..."
-          docker compose -f docker-compose.prod.yml up -d
-
-          echo "Waiting for database and application..."
-          docker compose -f docker-compose.prod.yml ps
+          docker compose -f docker-compose.prod.yml up -d --no-build
 
           echo "Running database migrations..."
-          docker compose -f docker-compose.prod.yml exec -T web python manage.py migrate --noinput
+          docker compose -f docker-compose.prod.yml exec -T web \
+            python manage.py migrate --noinput
 
           echo "Checking final container status..."
           docker compose -f docker-compose.prod.yml ps
