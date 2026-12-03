@@ -1,10 +1,6 @@
 name: Hospital Management API - CD
 
 on:
-  push:
-    branches:
-      - main
-
   workflow_dispatch:
 
 permissions:
@@ -17,7 +13,7 @@ concurrency:
 jobs:
   deploy:
     name: Deploy to AWS EC2
-    runs-on: [self-hosted, linux, x64]
+    runs-on: [self-hosted, linux, x64, hospital-api]
 
     timeout-minutes: 30
 
@@ -33,16 +29,19 @@ jobs:
           echo "Pulling latest code..."
           git pull --ff-only origin main
 
-          echo "Building Docker containers..."
-          docker compose -f docker-compose.prod.yml build
+          echo "Building Django application image..."
+          docker compose -f docker-compose.prod.yml build web
 
-          echo "Starting application..."
+          echo "Starting Hospital Management API services..."
           docker compose -f docker-compose.prod.yml up -d
+
+          echo "Waiting for database and application..."
+          docker compose -f docker-compose.prod.yml ps
 
           echo "Running database migrations..."
           docker compose -f docker-compose.prod.yml exec -T web python manage.py migrate --noinput
 
-          echo "Checking container status..."
+          echo "Checking final container status..."
           docker compose -f docker-compose.prod.yml ps
 
-          echo "Deployment completed."
+          echo "Deployment completed successfully."
