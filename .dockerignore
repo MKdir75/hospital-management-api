@@ -14,3 +14,4 @@ staticfiles
 media
 .vscode
 .idea
+.env.*
