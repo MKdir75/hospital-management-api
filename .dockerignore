@@ -1,23 +1,16 @@
-@'
-.git
+﻿.git
 .gitignore
-
 .venv
 venv
 env
-
 __pycache__
 *.py[cod]
 .pytest_cache
 .coverage
 htmlcov
-
 .env
 .env.*
-
 staticfiles
 media
-
 .vscode
 .idea
-'@ | Set-Content .dockerignore
