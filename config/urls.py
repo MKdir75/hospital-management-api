@@ -1,5 +1,6 @@
 from django.contrib import admin
 from django.urls import path, include
+from common.views import health_check
 
 from rest_framework_simplejwt.views import (
     TokenObtainPairView,
@@ -14,6 +15,9 @@ from drf_spectacular.views import (
 
 
 urlpatterns = [
+
+    # Health Check
+    path("api/health/", health_check, name="health-check"),
 
     # Django Admin
     path("admin/", admin.site.urls),

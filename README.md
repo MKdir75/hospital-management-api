@@ -1,8 +1,8 @@
-# Hospital Management API
+﻿# Hospital Management API
 
 A backend REST API for managing hospital operations, including patient and doctor management, appointments, medical records, prescriptions, role-based access control, and audit logging.
 
-Built with Django REST Framework, PostgreSQL, JWT authentication, Docker, and GitHub Actions.
+Built with Django REST Framework, PostgreSQL, JWT authentication, Docker, Nginx, GitHub Actions, and AWS EC2.
 
 ## Features
 
@@ -10,7 +10,7 @@ Built with Django REST Framework, PostgreSQL, JWT authentication, Docker, and Gi
 - JWT-based authentication using access and refresh tokens
 - User registration and profile management
 - Role-based access control (RBAC)
-- Supported user roles:
+- Supported roles:
   - `ADMIN`
   - `DOCTOR`
   - `RECEPTIONIST`
@@ -23,7 +23,7 @@ Built with Django REST Framework, PostgreSQL, JWT authentication, Docker, and Gi
 
 ### Doctor Management
 - Doctor profile creation and management
-- Doctor specialization and qualification information
+- Specialization and qualification information
 - License number management
 - Consultation fee and availability management
 
@@ -40,7 +40,7 @@ Built with Django REST Framework, PostgreSQL, JWT authentication, Docker, and Gi
 - Diagnosis and treatment information
 - Symptoms and examination details
 - Follow-up date management
-- Access restricted according to user roles
+- Role-based access restrictions
 
 ### Prescriptions
 - Prescription creation and management
@@ -57,13 +57,10 @@ Built with Django REST Framework, PostgreSQL, JWT authentication, Docker, and Gi
 - ReDoc
 - OpenAPI schema
 
-### DevOps and Deployment
-- Docker-based application environment
-- PostgreSQL database container
-- Gunicorn application server
-- GitHub Actions CI workflow
-- GitHub Actions deployment workflow for AWS EC2
-- Nginx reverse proxy configuration
+### Health Monitoring
+- Application health endpoint
+- Database connectivity check
+- Returns HTTP 200 when healthy and HTTP 503 when the database is unavailable
 
 ## Technology Stack
 
@@ -77,121 +74,58 @@ Built with Django REST Framework, PostgreSQL, JWT authentication, Docker, and Gi
 | API Documentation | drf-spectacular |
 | Filtering | django-filter |
 | Application Server | Gunicorn |
-| Web Server Configuration | Nginx |
+| Reverse Proxy | Nginx |
 | Containerization | Docker, Docker Compose |
 | Testing | pytest, pytest-django |
 | CI/CD | GitHub Actions |
-| Deployment Target | AWS EC2 |
+| Container Registry | GitHub Container Registry (GHCR) |
+| Deployment | AWS EC2 |
+| Deployment Runner | GitHub Actions self-hosted runner |
 
 ## Project Structure
 
 ```text
 hospital-management-api/
-│
-├── accounts/
-│   ├── migrations/
-│   ├── models.py
-│   ├── managers.py
-│   ├── permissions.py
-│   ├── serializers.py
-│   ├── tests.py
-│   ├── urls.py
-│   └── views.py
-│
-├── patients/
-│   ├── migrations/
-│   ├── models.py
-│   ├── permissions.py
-│   ├── serializers.py
-│   ├── services.py
-│   ├── tests.py
-│   ├── urls.py
-│   └── views.py
-│
-├── doctors/
-│   ├── migrations/
-│   ├── models.py
-│   ├── permissions.py
-│   ├── serializers.py
-│   ├── services.py
-│   ├── tests.py
-│   ├── urls.py
-│   └── views.py
-│
-├── appointments/
-│   ├── migrations/
-│   ├── models.py
-│   ├── permissions.py
-│   ├── serializers.py
-│   ├── services.py
-│   ├── tests.py
-│   ├── urls.py
-│   └── views.py
-│
-├── medical_records/
-│   ├── migrations/
-│   ├── models.py
-│   ├── permissions.py
-│   ├── serializers.py
-│   ├── services.py
-│   ├── tests.py
-│   ├── urls.py
-│   └── views.py
-│
-├── prescriptions/
-│   ├── migrations/
-│   ├── models.py
-│   ├── permissions.py
-│   ├── serializers.py
-│   ├── services.py
-│   ├── tests.py
-│   ├── urls.py
-│   └── views.py
-│
-├── audit_logs/
-│   ├── migrations/
-│   ├── models.py
-│   ├── permissions.py
-│   ├── serializers.py
-│   ├── services.py
-│   ├── tests.py
-│   ├── urls.py
-│   └── views.py
-│
-├── common/
-│   ├── exceptions.py
-│   ├── pagination.py
-│   ├── permissions.py
-│   └── validators.py
-│
-├── config/
-│   ├── settings.py
-│   ├── urls.py
-│   ├── asgi.py
-│   └── wsgi.py
-│
-├── docker/
-│   └── nginx/
-│       └── default.conf
-│
-├── tests/
-│   └── conftest.py
-│
-├── .github/
-│   └── workflows/
-│       ├── ci.yml
-│       └── deploy.yml
-│
-├── Dockerfile
-├── docker-compose.yml
-├── requirements.txt
-├── .env.example
-└── README.md
+|-- accounts/
+|-- patients/
+|-- doctors/
+|-- appointments/
+|-- medical_records/
+|-- prescriptions/
+|-- audit_logs/
+|-- common/
+|   |-- exceptions.py
+|   |-- pagination.py
+|   |-- permissions.py
+|   |-- validators.py
+|   |-- views.py
+|   |-- tests.py
+|-- config/
+|   |-- settings.py
+|   |-- urls.py
+|   |-- asgi.py
+|   |-- wsgi.py
+|-- docker/
+|   |-- nginx/
+|       |-- default.conf
+|-- tests/
+|   |-- conftest.py
+|-- .github/
+|   |-- workflows/
+|       |-- ci.yml
+|       |-- deploy.yml
+|-- Dockerfile
+|-- docker-compose.yml
+|-- docker-compose.prod.yml
+|-- entrypoint.sh
+|-- requirements.txt
+|-- pytest.ini
+|-- .dockerignore
+|-- .env.example
+|-- README.md
 ```
 
 ## API Endpoints
-
-The following table lists the API route groups configured in the project.
 
 | Module | Base Endpoint |
 |---|---|
@@ -203,14 +137,15 @@ The following table lists the API route groups configured in the project.
 | Medical Records | `/api/medical-records/` |
 | Prescriptions | `/api/prescriptions/` |
 | Audit Logs | `/api/audit-logs/` |
+| Health Check | `/api/health/` |
 
 ### Authentication Endpoints
 
 | Method | Endpoint | Description |
 |---|---|---|
+| POST | `/api/accounts/register/` | Register a user |
 | POST | `/api/auth/token/` | Obtain JWT access and refresh tokens |
 | POST | `/api/auth/token/refresh/` | Refresh access token |
-| POST | `/api/accounts/register/` | Register a user |
 | GET | `/api/accounts/me/` | Retrieve current user profile |
 | PATCH | `/api/accounts/me/` | Update current user profile |
 
@@ -223,6 +158,23 @@ The following table lists the API route groups configured in the project.
 | OpenAPI Schema | `/api/schema/` |
 | Django Admin | `/admin/` |
 
+### Health Check
+
+```http
+GET /api/health/
+```
+
+Healthy response:
+
+```json
+{
+  "status": "healthy",
+  "database": "available"
+}
+```
+
+The endpoint checks database connectivity and returns an unhealthy response with HTTP 503 if the database is unavailable.
+
 ## Authentication
 
 The API uses JWT authentication through `djangorestframework-simplejwt`.
@@ -232,19 +184,6 @@ The API uses JWT authentication through `djangorestframework-simplejwt`.
 ```http
 POST /api/accounts/register/
 Content-Type: application/json
-```
-
-Example request:
-
-```json
-{
-    "username": "patient01",
-    "email": "patient@example.com",
-    "password": "YourStrongPassword123!",
-    "first_name": "John",
-    "last_name": "Doe",
-    "phone_number": "+8801712345678"
-}
 ```
 
 ### 2. Obtain JWT Tokens
@@ -258,8 +197,8 @@ Example request:
 
 ```json
 {
-    "email": "patient@example.com",
-    "password": "YourStrongPassword123!"
+  "email": "patient@example.com",
+  "password": "YourStrongPassword123!"
 }
 ```
 
@@ -280,13 +219,11 @@ Example request:
 
 ```json
 {
-    "refresh": "<refresh_token>"
+  "refresh": "<refresh_token>"
 }
 ```
 
 ## Role-Based Access Control
-
-The application uses role-based permissions to restrict access to protected resources.
 
 | Role | General Responsibility |
 |---|---|
@@ -310,13 +247,11 @@ The appointment service validates:
 - Existing overlapping appointments
 - Appointment status before modification or cancellation
 
-The service also uses database transactions and row-level locking during appointment creation to help protect concurrent booking operations.
+Database transactions and row-level locking are used during appointment creation to help protect concurrent booking operations.
 
 ## Local Development Setup
 
 ### Prerequisites
-
-Install the following:
 
 - Python 3.13
 - Docker Desktop
@@ -330,13 +265,9 @@ git clone https://github.com/MKdir75/hospital-management-api.git
 cd hospital-management-api
 ```
 
-Replace the placeholder with your actual repository URL.
-
 ### 2. Create Environment File
 
-Copy the example environment file.
-
-**Windows PowerShell:**
+Windows PowerShell:
 
 ```powershell
 Copy-Item .env.example .env
@@ -362,13 +293,10 @@ TIME_ZONE=Asia/Dhaka
 
 Use a unique secret key and strong database password. Never commit `.env` or production credentials to Git.
 
-### 4. Build and Start Docker Containers
+### 4. Build and Start Containers
 
 ```bash
 docker compose build
-```
-
-```bash
 docker compose up -d
 ```
 
@@ -378,10 +306,10 @@ Check container status:
 docker compose ps
 ```
 
-The local Docker Compose configuration starts:
+The local Compose configuration starts:
 
-- PostgreSQL database
-- Django API application served by Gunicorn
+- PostgreSQL 16
+- Django application served by Gunicorn
 
 ### 5. Run Database Migrations
 
@@ -395,15 +323,14 @@ docker compose exec web python manage.py migrate
 docker compose exec web python manage.py createsuperuser
 ```
 
-Follow the prompts to create an administrative account.
-
 ### 7. Access the Application
 
-The local API is exposed on port `8002`.
+The local application is exposed on port `8002`.
 
 | Resource | Local URL |
 |---|---|
 | API | http://localhost:8002/ |
+| Health Check | http://localhost:8002/api/health/ |
 | Swagger UI | http://localhost:8002/api/docs/ |
 | ReDoc | http://localhost:8002/api/redoc/ |
 | Django Admin | http://localhost:8002/admin/ |
@@ -415,7 +342,13 @@ The project uses pytest and pytest-django.
 Run the complete test suite inside Docker:
 
 ```bash
-docker compose run --rm --entrypoint pytest web -v
+docker compose run --rm --no-deps web pytest -v
+```
+
+Run tests for an individual application:
+
+```bash
+docker compose run --rm --no-deps web pytest accounts/tests.py -v
 ```
 
 Run Django system checks:
@@ -424,24 +357,16 @@ Run Django system checks:
 docker compose exec web python manage.py check
 ```
 
-Run tests for an individual application:
-
-```bash
-docker compose run --rm --entrypoint pytest web accounts/tests.py -v
-```
-
-Replace `accounts/tests.py` with another app's test file when needed.
-
-### Test Results
-
-The current recorded automated test run:
+### Latest Recorded Test Results
 
 ```text
-48 passed
+51 passed
 1 warning
 ```
 
-The test coverage includes:
+The recorded full test run completed successfully inside Docker using PostgreSQL.
+
+Test coverage includes:
 
 - Accounts
 - Patients
@@ -450,8 +375,46 @@ The test coverage includes:
 - Medical Records
 - Prescriptions
 - Audit Logs
+- Common utilities and health checks
 
-The Django system check also completed without reported issues.
+## Docker Architecture
+
+The project uses separate Docker Compose configurations for local development and production.
+
+### Local Development
+
+Configuration:
+
+```text
+docker-compose.yml
+```
+
+Services:
+
+- `db`: PostgreSQL 16
+- `web`: Django application with Gunicorn
+
+The local application is exposed on host port `8002`.
+
+### Production
+
+Configuration:
+
+```text
+docker-compose.prod.yml
+```
+
+Services:
+
+- `db`: PostgreSQL 16
+- `web`: Django application using the published GHCR image
+- `nginx`: Nginx reverse proxy
+
+Production uses Docker named volumes for PostgreSQL data, static files, and media files.
+
+The production Nginx service exposes host port `8002` and forwards requests to the internal Django application.
+
+The application uses an internal Docker network for communication between services.
 
 ## Continuous Integration
 
@@ -461,20 +424,25 @@ The CI workflow is located at:
 .github/workflows/ci.yml
 ```
 
-It runs on:
+Configured triggers:
 
-- Pushes to `main` and `develop`
-- Pull requests targeting `main` and `develop`
+- Push to `main` or `develop`
+- Pull requests targeting `main` or `develop`
 - Manual workflow dispatch
 
-The workflow:
+The workflow uses:
 
-1. Checks out the repository.
-2. Sets up Python 3.13.
-3. Starts a PostgreSQL 16 service.
-4. Installs Python dependencies.
-5. Runs Django system checks.
-6. Executes the automated test suite.
+- GitHub-hosted Ubuntu runner
+- Python 3.13
+- PostgreSQL 16 service container
+
+Its intended process is:
+
+1. Check out the repository.
+2. Set up Python.
+3. Install dependencies.
+4. Run Django system checks.
+5. Execute automated tests.
 
 ## Continuous Deployment
 
@@ -484,35 +452,81 @@ The deployment workflow is located at:
 .github/workflows/deploy.yml
 ```
 
-It is configured to run on:
+### Deployment Trigger
 
-- Pushes to `main`
-- Manual workflow dispatch
+The workflow uses manual `workflow_dispatch` with a boolean input:
 
-The deployment job uses a self-hosted Linux x64 GitHub Actions runner.
+```yaml
+deploy:
+  description: "Deploy to EC2 after publishing image"
+  default: false
+```
 
-The configured deployment process:
+- `deploy=false`: Build and publish the Docker image to GHCR.
+- `deploy=true`: Build and publish the image, then deploy it to AWS EC2 using the self-hosted runner.
 
-1. Changes to the application directory on EC2.
-2. Pulls the latest code from the `main` branch.
-3. Builds production Docker containers.
-4. Starts the application.
-5. Runs database migrations.
-6. Checks container status.
+### Build and Publish
 
-The workflow expects the following EC2 application directory:
+GitHub Actions uses a GitHub-hosted Ubuntu runner to:
+
+1. Check out the repository.
+2. Set up Docker Buildx.
+3. Authenticate with GitHub Container Registry.
+4. Build the Docker image.
+5. Publish the image.
+
+Published image:
+
+```text
+ghcr.io/mkdir75/hospital-management-api:latest
+```
+
+### EC2 Deployment
+
+The deployment job runs on a self-hosted Linux x64 runner with the `hospital-api` label.
+
+The deployment process:
+
+1. Changes to the EC2 application directory.
+2. Pulls the latest `main` branch code.
+3. Authenticates with GHCR.
+4. Pulls the published Docker image.
+5. Starts production services using Docker Compose without building images on EC2.
+6. Runs database migrations.
+7. Displays the running container status.
+
+Expected EC2 application directory:
 
 ```text
 /home/ubuntu/hospital-management-api
 ```
 
-It also expects a production Compose file:
+Production Compose file:
 
 ```text
 docker-compose.prod.yml
 ```
 
-Before using deployment, configure the EC2 instance, self-hosted runner, Docker permissions, production environment variables, and production Compose file.
+The deployment requires:
+
+- AWS EC2 Ubuntu instance
+- Docker Engine and Docker Compose
+- Configured self-hosted GitHub Actions runner
+- Runner labels: `self-hosted`, `linux`, `x64`, `hospital-api`
+- GHCR access
+- Production `.env` file
+- Production Docker Compose configuration
+
+### Production Port Configuration
+
+The Hospital Management API uses:
+
+```text
+EC2 host port 8002 -> Nginx port 80
+Nginx -> Django/Gunicorn port 8000
+```
+
+The separate port configuration allows the Hospital API to coexist with other applications on the same EC2 host, provided their ports and resources are managed appropriately.
 
 ## Nginx Configuration
 
@@ -522,16 +536,16 @@ The Nginx configuration is located at:
 docker/nginx/default.conf
 ```
 
-It includes:
+It provides:
 
 - Reverse proxy to the Django application
 - Static file serving
 - Media file serving
-- Maximum request body size configuration
+- Request body size configuration
 - Security response headers
 - Proxy timeout configuration
 
-The supplied Nginx configuration listens on HTTP port 80. Configure HTTPS/TLS before exposing the application for real production use.
+The current production configuration exposes HTTP. HTTPS/TLS should be configured before using the application for real production traffic.
 
 ## Environment Variables
 
@@ -543,33 +557,34 @@ The supplied Nginx configuration listens on HTTP port 80. Configure HTTPS/TLS be
 | `DB_NAME` | PostgreSQL database name |
 | `DB_USER` | PostgreSQL username |
 | `DB_PASSWORD` | PostgreSQL password |
-| `DB_HOST` | Database host |
-| `DB_PORT` | Database port |
+| `DB_HOST` | Database hostname |
+| `DB_PORT` | PostgreSQL port |
 | `TIME_ZONE` | Application timezone |
 
 ## Security Considerations
 
 - Keep secret keys and database credentials outside source control.
-- Use strong, unique production credentials.
+- Use unique production credentials.
 - Set `DEBUG=False` in production.
 - Configure appropriate production `ALLOWED_HOSTS`.
-- Use HTTPS/TLS in production.
+- Use HTTPS/TLS for production traffic.
 - Apply role-based access restrictions to sensitive hospital data.
-- Avoid using real patient information in development and testing environments.
-- Back up the PostgreSQL database regularly.
+- Avoid using real patient information in development and testing.
+- Back up PostgreSQL data regularly.
+- Restrict access to production environment variables and deployment credentials.
 
 ## Current Project Status
 
-The recorded development verification includes:
+The latest recorded local verification includes:
 
 - Database migrations applied
 - Django system check successful
 - Docker-based application environment configured
-- 48 automated tests passing in the recorded test run
-- CI workflow configured
-- EC2 deployment workflow configured
-
-Production readiness still depends on deployment verification, HTTPS configuration, secrets management, backups, and security review.
+- Health endpoint returning a healthy response
+- 51 automated tests passing in the recorded full test run
+- GHCR-based Docker image publishing configured
+- Manual GitHub Actions deployment workflow configured
+- AWS EC2 deployment completed successfully in a previous workflow run
 
 ## License
 

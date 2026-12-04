@@ -16,21 +16,17 @@ on:
 jobs:
   test:
     name: Django Tests
-
     runs-on: ubuntu-latest
 
     services:
       postgres:
         image: postgres:16
-
         env:
           POSTGRES_DB: hospital_test_db
           POSTGRES_USER: hospital_user
           POSTGRES_PASSWORD: hospital_test_password
-
         ports:
           - 5432:5432
-
         options: >-
           --health-cmd "pg_isready -U hospital_user -d hospital_test_db"
           --health-interval 10s
@@ -65,9 +61,7 @@ jobs:
           pip install -r requirements.txt
 
       - name: Django system check
-        run: |
-          python manage.py check
+        run: python manage.py check
 
       - name: Run automated tests
-        run: |
-          pytest -v
+        run: pytest -v
